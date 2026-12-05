@@ -91,11 +91,11 @@ export function CustomerHome() {
   const plans = tiffinPlansCustomer.filter((p) => p.segment === segment);
   return (
     <div className="fade-in">
-      <div className="mb-5 flex items-center gap-2 rounded-2xl border border-[#f3e1de] bg-white p-3 shadow-card sm:p-4">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-chaskaa-50 text-chaskaa-600"><Icon name="MapPin" size={19} /></span>
+      <button onClick={() => navigate('/customer/profile')} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-[#f3e1de] bg-white p-3 text-left shadow-card active:scale-[0.99] sm:mb-5 sm:p-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-chaskaa-50 text-chaskaa-600"><Icon name="MapPin" size={19} /></span>
         <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-chaskaa-600">Deliver to</p><p className="truncate text-sm font-bold text-[#4a3438]">Sushant Golf City, Lucknow – 226030</p></div>
-        <button onClick={() => navigate('/customer/profile')} className="shrink-0 text-xs font-bold text-chaskaa-600">Change</button>
-      </div>
+        <span className="shrink-0 text-xs font-bold text-chaskaa-600">Change</span>
+      </button>
 
       <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {customerBanners.map((b) => (
@@ -112,7 +112,7 @@ export function CustomerHome() {
       </div>
 
       <Section title="What's on your mind?" action={<button className="text-xs font-bold text-chaskaa-600" onClick={() => navigate('/customer/restaurants')}>See all →</button>}>
-        <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 sm:gap-4">
+        <div className="no-scrollbar -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 sm:gap-4">
           {categories.map((c) => (
             <button key={c.name} onClick={() => navigate(`/customer/restaurants?category=${encodeURIComponent(c.name)}`)} className="group flex w-[76px] shrink-0 flex-col items-center gap-2 sm:w-[92px]">
               <div className="relative">
@@ -520,7 +520,7 @@ export function Restaurants() {
           <h2 className="text-base font-extrabold text-[#2b1d20]">What\'s on your mind?</h2>
           <span className="text-[11px] text-[#8a7477]">Tap a category</span>
         </div>
-        <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2">
+        <div className="no-scrollbar -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2">
           {[{ name: 'All', icon: 'LayoutGrid', image: null }, ...categories.map((c) => ({ ...c, image: categoryImages[c.name] }))].map((c) => {
             const active = activeCategory === c.name;
             return (

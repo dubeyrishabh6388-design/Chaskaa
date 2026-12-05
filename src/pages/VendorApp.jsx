@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { kitchenManifest, tiffinPlans } from '../data/mockData';
 import { dishImage, planImages } from '../data/images';
 import { useApp } from '../store/AppContext';
@@ -29,16 +29,23 @@ const navGroups = [
 export function VendorLayout() {
   const { toast } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileNav = [
+    { to: '/vendor', label: 'Home', icon: 'LayoutDashboard', end: true },
+    { to: '/vendor/orders', label: 'Orders', icon: 'ShoppingBag' },
+    { to: '/vendor/menu', label: 'Menu', icon: 'ClipboardList' },
+    { to: '/vendor/earnings', label: 'Earnings', icon: 'Wallet' },
+    { to: '/vendor/settings', label: 'Settings', icon: 'Settings' },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#fef5f8] lg:flex">
+    <div className="min-h-screen bg-[#faf6f6] lg:flex">
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setMobileOpen(false)} />}
-      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-sidebar-wine text-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-lg font-black text-chaskaa-700">C</span>
-          <div><p className="text-lg font-extrabold leading-none">Chaskaa</p><p className="mt-1 text-[9px] font-bold uppercase tracking-[.2em] text-white/50">Merchant Panel</p></div>
-          <button className="ml-auto text-white/60 lg:hidden" onClick={() => setMobileOpen(false)}><Icon name="X" size={18} /></button>
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col bg-[#5c0110] text-white transition-transform lg:static lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex items-center justify-between px-5 pb-5 pt-[calc(env(safe-area-inset-top)+16px)] lg:pt-5">
+          <div className="flex items-center gap-2.5"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/15 text-lg font-black">C</span><span className="text-xl font-extrabold">Chaskaa</span></div>
+          <button className="rounded-lg p-2 hover:bg-white/10 lg:hidden" onClick={() => setMobileOpen(false)} aria-label="Close menu"><Icon name="X" size={18} /></button>
         </div>
-        <div className="mx-4 mt-4 rounded-xl bg-white/10 p-3 ring-1 ring-white/10">
+        <div className="mx-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/10">
           <div className="flex items-center gap-3"><Avatar name="Bhojan Homes" tone="amber" /><div className="min-w-0"><p className="truncate text-xs font-bold">Bhojan Homes</p><p className="text-[10px] text-white/60">Gomti Nagar · OUT-1042</p></div></div>
           <div className="mt-2 flex items-center gap-1.5 text-[10px] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Outlet open · accepting orders</div>
         </div>
@@ -48,8 +55,8 @@ export function VendorLayout() {
               <p className="mb-1.5 px-3 text-[9px] font-bold uppercase tracking-[.18em] text-white/40">{g.label}</p>
               {g.items.map((n) => (
                 <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) => `mb-0.5 flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${isActive ? 'bg-active-nav text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}>
-                  <Icon name={n.icon} size={16} /> {n.label}
+                  className={({ isActive }) => `mb-0.5 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold transition ${isActive ? 'bg-active-nav text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}>
+                  <Icon name={n.icon} size={17} /> {n.label}
                 </NavLink>
               ))}
             </div>
@@ -61,57 +68,47 @@ export function VendorLayout() {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-[#efe4e4] bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 2xl:px-10">
-          <button className="rounded-lg p-1 text-[#6d585b] lg:hidden" onClick={() => setMobileOpen(true)}><Icon name="Menu" size={21} /></button>
-          <div className="flex items-center gap-2 text-xs text-[#8a7477]"><Icon name="Store" size={15} className="text-chaskaa-600" /> <b className="text-[#2b1d20]">Bhojan Homes</b><span className="hidden sm:inline">/ Gomti Nagar, Lucknow</span></div>
-          <div className="ml-auto flex items-center gap-2">
-            <Badge tone="green" dot className="hidden sm:inline-flex">Verified partner</Badge>
-            <LogoutButton variant="icon" />
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-chaskaa-100 text-xs font-bold text-chaskaa-700">BH</span>
+        <header className="sticky top-0 z-30 border-b border-[#efe4e4] bg-white/95 backdrop-blur-md">
+          <div className="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-8 2xl:px-10">
+            <button className="grid h-10 w-10 place-items-center rounded-xl border border-[#efe4e4] bg-white text-[#6d585b] lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Icon name="Menu" size={20} /></button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs text-[#8a7477]"><Icon name="Store" size={15} className="shrink-0 text-chaskaa-600" /> <b className="truncate text-[#2b1d20]">Bhojan Homes</b><span className="hidden sm:inline">/ Gomti Nagar</span></div>
+              <p className="mt-0.5 text-[10px] text-emerald-600 sm:hidden">● Outlet open</p>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <Badge tone="green" dot className="hidden sm:inline-flex">Verified partner</Badge>
+              <span className="hidden sm:block"><LogoutButton variant="text" /></span>
+              <span className="sm:hidden"><LogoutButton variant="icon" /></span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-chaskaa-100 text-xs font-bold text-chaskaa-700">BH</span>
+            </div>
           </div>
         </header>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 2xl:p-10">
+        <main className="min-w-0 flex-1 p-4 pb-[calc(88px+env(safe-area-inset-bottom))] sm:p-6 lg:p-8 lg:pb-8 2xl:p-10">
           <Outlet />
-          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#f0e3e3] pt-5 text-center text-[11px] text-[#a89598]">
+          <footer className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-[#f0e3e3] pt-5 text-[11px] text-[#a89598] sm:flex-row sm:items-center">
             <span>© 2026 Chaskaa · Merchant Portal · Har bite Mein Chaskaa</span>
             <LogoutButton variant="link" />
           </footer>
         </main>
+
+        <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#f1e1de] bg-white/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+          <div className="mx-auto grid max-w-lg grid-cols-5 px-2">
+            {mobileNav.map((n) => {
+              const active = n.end ? location.pathname === n.to : location.pathname.startsWith(n.to);
+              return (
+                <NavLink key={n.to} to={n.to} end={n.end} className={() => `flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold transition ${active ? 'text-chaskaa-600' : 'text-[#9b888b]'}`}>
+                  <span className={`grid h-9 w-9 place-items-center rounded-2xl transition ${active ? 'bg-chaskaa-50 text-chaskaa-600' : ''}`}><Icon name={n.icon} size={19} /></span>
+                  <span>{n.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
       </div>
-      {toast && <div className="fixed bottom-5 left-3 right-3 z-[80] flex items-center gap-3 rounded-xl bg-[#2b1d20] px-4 py-3 text-sm font-semibold text-white shadow-2xl fade-in sm:left-auto sm:right-5"><span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-500"><Icon name="Check" size={14} /></span>{toast.message}</div>}
+      {toast && <div className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] left-3 right-3 z-[80] flex items-center gap-3 rounded-xl bg-[#2b1d20] px-4 py-3 text-sm font-semibold text-white shadow-2xl fade-in sm:left-auto sm:right-5 lg:bottom-5"><span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-500"><Icon name="Check" size={14} /></span>{toast.message}</div>}
     </div>
   );
 }
-
-const initialMenu = [
-  { id: 'm1', name: 'Paneer Butter Masala', category: 'Main Course', price: 199, veg: true, available: true, orders: 148 },
-  { id: 'm2', name: 'Veg Thali', category: 'Thali', price: 149, veg: true, available: true, orders: 312 },
-  { id: 'm3', name: 'Dal Tadka', category: 'Main Course', price: 129, veg: true, available: true, orders: 265 },
-  { id: 'm4', name: 'Jeera Rice', category: 'Rice', price: 99, veg: true, available: true, orders: 198 },
-  { id: 'm5', name: 'Butter Naan', category: 'Breads', price: 39, veg: true, available: false, orders: 94 },
-  { id: 'm6', name: 'Gulab Jamun', category: 'Desserts', price: 69, veg: true, available: true, orders: 121 },
-];
-
-const initialOrders = [
-  { id: 'CHS42912', customer: 'Ananya Verma', phone: '+91 98765 11220', items: 'Veg Thali, Paneer Butter Masala', amount: 348, status: 'New', time: '10:42 AM', slot: 'Delivery' },
-  { id: 'CHS42908', customer: 'Rahul Singh', phone: '+91 98765 33441', items: 'Dal Tadka, Jeera Rice, Naan', amount: 267, status: 'New', time: '10:36 AM', slot: 'Delivery' },
-  { id: 'CHS42890', customer: 'Akash Rai', phone: '+91 98765 43210', items: 'Paneer Butter Masala, Veg Thali', amount: 286, status: 'Preparing', time: '10:24 AM', slot: 'Delivery' },
-  { id: 'CHS42876', customer: 'Neha Sharma', phone: '+91 91220 44556', items: 'Veg Thali × 2', amount: 298, status: 'Ready', time: '10:11 AM', slot: 'Pickup' },
-  { id: 'CHS42861', customer: 'Manish Jain', phone: '+91 94450 11223', items: 'Dal Tadka, Butter Naan', amount: 168, status: 'Preparing', time: '09:58 AM', slot: 'Delivery' },
-  { id: 'CHS42844', customer: 'Priya Nair', phone: '+91 93330 77665', items: 'Gulab Jamun, Jeera Rice', amount: 168, status: 'Delivered', time: '09:32 AM', slot: 'Delivery' },
-];
-
-function MiniStat({ label, value, sub, icon = 'TrendingUp', tone = 'red' }) {
-  return (
-    <div className="card p-4">
-      <div className="flex items-start justify-between"><p className="text-[11px] font-semibold text-[#8a7477]">{label}</p><span className={`grid h-8 w-8 place-items-center rounded-lg ${tone === 'red' ? 'bg-chaskaa-50 text-chaskaa-600' : 'bg-emerald-50 text-emerald-600'}`}><Icon name={icon} size={16} /></span></div>
-      <p className="mt-1 text-2xl font-extrabold text-[#2b1d20]">{value}</p>
-      {sub && <p className="mt-0.5 text-[10px] text-[#a89598]">{sub}</p>}
-    </div>
-  );
-}
-
-/* ---------------- Dashboard ---------------- */
 export function VendorDashboard() {
   const navigate = useNavigate();
   const board = [

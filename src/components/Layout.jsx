@@ -169,7 +169,7 @@ function Topbar({ onMenu }) {
       <div className="ml-auto hidden flex-1 justify-center md:flex lg:justify-end"><GlobalSearch /></div>
 
       <div className="relative">
-        <button onClick={() => { setNotifOpen((v) => !v); setProfileOpen(false); }} className="relative rounded-xl border border-[#efe4e4] bg-white p-2.5 text-[#6d585b] transition hover:border-chaskaa-200 hover:text-chaskaa-600" aria-label="Notifications">
+        <button onClick={() => { setNotifOpen((v) => !v); setProfileOpen(false); }} className="relative grid h-10 w-10 place-items-center rounded-xl border border-[#efe4e4] bg-white text-[#6d585b] transition hover:border-chaskaa-200 hover:text-chaskaa-600" aria-label="Notifications">
           <Icon name="Bell" size={18} />
           {alerts.length > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-chaskaa-600 px-1 text-[9px] font-bold text-white ring-2 ring-[#fdf9f9]">{alerts.length}</span>}
         </button>
@@ -256,7 +256,7 @@ export default function Layout() {
       <Sidebar open={menuOpen} onClose={setMenuOpen} />
       <div className="lg:pl-[258px]">
         <Topbar onMenu={() => setMenuOpen(true)} />
-        <main className="w-full p-4 sm:p-6 lg:p-8 2xl:p-10">
+        <main className="w-full p-4 pb-[calc(24px+env(safe-area-inset-bottom))] sm:p-6 lg:p-8 2xl:p-10">
           <QuickRail />
           <Outlet />
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#f0e7e7] pt-5 text-[11px] text-[#a89598]">

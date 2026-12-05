@@ -1,0 +1,10 @@
+{
+  "name": "Chaskaa",
+  "short_name": "Chaskaa",
+  "description": "Order food, tiffin plans, and manage your merchant kitchen.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff9f6",
+  "theme_color": "#5c0f18",
+  "lang": "en-IN"
+}

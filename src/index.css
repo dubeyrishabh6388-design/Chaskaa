@@ -78,3 +78,20 @@ body {
   content: '';
   @apply absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-60;
 }
+
+
+/* Native-app feel */
+html, body, #root { min-height: 100%; }
+body { overscroll-behavior-y: none; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+.safe-top { padding-top: env(safe-area-inset-top, 0px); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.app-surface { @apply bg-[#fff9f6]; }
+.mobile-page-title { @apply text-[22px] font-extrabold tracking-tight text-[#2b1d20] sm:text-2xl; }
+.tap-card { @apply transition active:scale-[0.985]; }
+
+@media (max-width: 640px) {
+  .input { font-size: 16px; } /* prevent iOS zoom on focus */
+}
