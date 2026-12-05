@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { categories, customerBanners, offerCoupons, paymentMethods, popularDishes, restaurants, tiffinPlansCustomer, weeklyMenu } from '../data/customerData';
+import { categories, categoryCatalog, customerBanners, offerCoupons, paymentMethods, popularDishes, restaurants, tiffinPlansCustomer, weeklyMenu } from '../data/customerData';
 import { bannerImages, categoryImages, dishImage, planImages, restaurantImage } from '../data/images';
 import { useApp } from '../store/AppContext';
 import { Badge, Icon } from '../components/ui';
@@ -112,11 +112,14 @@ export function CustomerHome() {
       </div>
 
       <Section title="What's on your mind?" action={<button className="text-xs font-bold text-chaskaa-600" onClick={() => navigate('/customer/restaurants')}>See all →</button>}>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3 lg:grid-cols-8 xl:grid-cols-12">
+        <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 sm:gap-4">
           {categories.map((c) => (
-            <button key={c.name} onClick={() => navigate(`/customer/restaurants?q=${encodeURIComponent(c.name)}`)} className="group flex flex-col items-center gap-2 rounded-2xl border border-[#f2e1de] bg-white p-2 transition hover:-translate-y-0.5 hover:border-chaskaa-200 hover:shadow-card sm:p-2.5">
-              <img src={categoryImages[c.name]} alt={c.name} loading="lazy" className="h-12 w-12 rounded-xl object-cover shadow-sm transition duration-300 group-hover:scale-105 sm:h-16 sm:w-16 lg:h-[72px] lg:w-[72px]" />
-              <span className="text-center text-[10px] font-bold leading-tight text-[#6d585b] sm:text-[11px]">{c.name}</span>
+            <button key={c.name} onClick={() => navigate(`/customer/restaurants?category=${encodeURIComponent(c.name)}`)} className="group flex w-[76px] shrink-0 flex-col items-center gap-2 sm:w-[92px]">
+              <div className="relative">
+                <img src={categoryImages[c.name]} alt={c.name} loading="lazy" className="h-[72px] w-[72px] rounded-full border-2 border-[#f6e6e2] object-cover shadow-sm transition duration-300 group-hover:scale-105 group-hover:border-chaskaa-300 sm:h-[84px] sm:w-[84px]" />
+                <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-white text-chaskaa-600 shadow ring-1 ring-[#f0e2df]"><Icon name="ChevronRight" size={12} /></span>
+              </div>
+              <span className="text-center text-[11px] font-bold leading-tight text-[#5b4548]">{c.name}</span>
             </button>
           ))}
         </div>
@@ -356,27 +359,280 @@ export function PlanDetail() {
 }
 
 /* ---------------- Restaurants ---------------- */
+function matchText(hay, needle) {
+  return hay.toLowerCase().includes(needle.toLowerCase());
+}
+
+function itemMatchesCategory(item, category, subcategory) {
+  const name = (item.name || '').toLowerCase();
+  const cat = (item.category || '').toLowerCase();
+  const text = name + ' ' + cat;
+  const c = (category || '').toLowerCase();
+  const s = (subcategory || '').toLowerCase();
+
+  const categoryOk = (() => {
+    if (!c || c === 'all') return true;
+    if (c === 'tiffin') return text.includes('thali') || text.includes('tiffin') || text.includes('bowl') || text.includes('meal');
+    if (c === 'north indian') return ['main course','thali','breads','rice','bowl'].includes(cat) || text.includes('paneer') || text.includes('dal') || text.includes('chole') || text.includes('rajma') || text.includes('roti') || text.includes('naan') || text.includes('paratha');
+    if (c === 'fast food') return ['fast food','snacks','pizza','rolls'].includes(cat) || text.includes('burger') || text.includes('fries') || text.includes('samosa');
+    if (c === 'desserts') return ['desserts','ice cream'].includes(cat) || text.includes('gulab') || text.includes('cake') || text.includes('ice cream');
+    if (c === 'beverages') return cat === 'beverages' || text.includes('lemonade') || text.includes('coffee') || text.includes('tea') || text.includes('shake');
+    if (c === 'south indian') return cat === 'south indian' || cat === 'breakfast' || text.includes('dosa') || text.includes('idli') || text.includes('uttapam') || text.includes('sambar');
+    if (c === 'rolls') return cat === 'rolls' || text.includes('roll');
+    if (c === 'pizza') return cat === 'pizza' || text.includes('pizza');
+    if (c === 'biryani') return cat === 'biryani' || cat === 'rice' && (text.includes('biryani') || text.includes('pulao')) || text.includes('biryani') || text.includes('pulao');
+    if (c === 'chinese') return cat === 'chinese' || text.includes('noodles') || text.includes('manchurian') || text.includes('fried rice') || text.includes('hakka');
+    if (c === 'ice cream') return text.includes('ice cream') || text.includes('kulfi') || text.includes('sundae');
+    return cat === c || text.includes(c);
+  })();
+  if (!categoryOk) return false;
+  if (!s || s === 'all') return true;
+
+  const subMap = {
+    'veg thali': ['thali'],
+    'rajdhani thali': ['rajdhani'],
+    'dal rice thali': ['dal', 'rice'],
+    'tiffin thali': ['thali', 'bowl'],
+    'paneer': ['paneer'],
+    'dal & curry': ['dal', 'curry', 'masala', 'rajma', 'chole', 'mix veg'],
+    'rice': ['rice', 'pulao', 'biryani'],
+    'breads': ['roti', 'naan', 'paratha', 'bread', 'bhature'],
+    'chole & rajma': ['chole', 'rajma'],
+    'noodles': ['noodles', 'hakka'],
+    'fried rice': ['fried rice'],
+    'manchurian': ['manchurian'],
+    'chilli snacks': ['chilli'],
+    'veg biryani': ['biryani'],
+    'hyderabadi biryani': ['hyderabadi', 'biryani'],
+    'pulao': ['pulao'],
+    'burger': ['burger'],
+    'fries': ['fries'],
+    'snacks': ['samosa', 'puri', 'chaat', 'fries', 'snack'],
+    'street style': ['chaat', 'puri', 'samosa', 'roll'],
+    'veg pizza': ['pizza'],
+    'cheese pizza': ['cheese', 'pizza'],
+    'paneer pizza': ['paneer', 'pizza'],
+    'dosa': ['dosa'],
+    'idli': ['idli'],
+    'uttapam': ['uttapam'],
+    'breakfast combo': ['combo', 'idli', 'dosa'],
+    'paneer roll': ['paneer', 'roll'],
+    'veg roll': ['veg roll', 'spring roll', 'roll'],
+    'kathi roll': ['kathi', 'roll'],
+    'cold drinks': ['cold', 'coffee', 'lemonade'],
+    'lemonade': ['lemonade', 'nimbu'],
+    'tea & coffee': ['tea', 'coffee'],
+    'shakes': ['shake'],
+    'gulab jamun': ['gulab'],
+    'cake': ['cake'],
+    'sweets': ['gulab', 'jamun', 'sweet'],
+    'scoop': ['ice cream'],
+    'sundae': ['sundae'],
+    'kulfi': ['kulfi'],
+    'daily meal': ['thali', 'bowl'],
+    'lunch': ['thali', 'bowl', 'rice'],
+    'dinner': ['thali', 'bowl'],
+    'monthly plans': [],
+  };
+  const keys = subMap[s] || [s];
+  if (keys.length === 0) return true; // monthly plans etc handled separately
+  return keys.some((k) => text.includes(k));
+}
+
 export function Restaurants() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') || '');
-  const [filter, setFilter] = useState('All');
-  const filters = ['All', 'Tiffin', 'North Indian', 'Chinese', 'Biryani', 'Fast Food', 'Desserts', 'Offers'];
-  const matchesFilter = (r) => {
-    if (filter === 'All') return true;
-    if (filter === 'Tiffin') return r.tags.toLowerCase().includes('tiffin');
-    if (filter === 'Offers') return Boolean(r.offer);
-    return `${r.tags} ${r.menu.map((m) => `${m.name} ${m.category}`).join(' ')}`.toLowerCase().includes(filter.toLowerCase());
+  const activeCategory = params.get('category') || 'All';
+  const activeSub = params.get('sub') || 'All';
+
+  useEffect(() => { setQ(params.get('q') || ''); }, [params]);
+
+  const activeSubs = activeCategory !== 'All' ? (categoryCatalog[activeCategory]?.subcategories || ['All']) : [];
+
+  const selectCategory = (name) => {
+    const next = new URLSearchParams(params);
+    if (!name || name === 'All') { next.delete('category'); next.delete('sub'); }
+    else { next.set('category', name); next.delete('sub'); }
+    setParams(next);
   };
-  const list = restaurants.filter((r) => `${r.name} ${r.tags} ${r.menu.map((m) => `${m.name} ${m.category}`).join(' ')}`.toLowerCase().includes(q.toLowerCase()) && matchesFilter(r));
+  const selectSub = (name) => {
+    const next = new URLSearchParams(params);
+    if (!name || name === 'All') next.delete('sub'); else next.set('sub', name);
+    setParams(next);
+  };
+  const onSearch = (value) => {
+    setQ(value);
+    const next = new URLSearchParams(params);
+    if (value.trim()) next.set('q', value.trim()); else next.delete('q');
+    setParams(next, { replace: true });
+  };
+  const clearAll = () => { setQ(''); setParams({}); };
+
+  const list = useMemo(() => restaurants.filter((r) => {
+    const hay = (r.name + ' ' + r.tags + ' ' + r.menu.map((m) => m.name + ' ' + m.category).join(' ')).toLowerCase();
+    const qOk = !q.trim() || hay.includes(q.toLowerCase());
+    if (!qOk) return false;
+    if (activeCategory === 'All') return true;
+    if (activeCategory === 'Tiffin') return r.tags.toLowerCase().includes('tiffin') || r.menu.some((m) => m.name.toLowerCase().includes('thali') || (m.category || '').toLowerCase() === 'bowl');
+    return r.menu.some((m) => itemMatchesCategory(m, activeCategory, activeSub));
+  }), [q, activeCategory, activeSub]);
+
+  const matchedDishes = useMemo(() => {
+    if (activeCategory === 'All' && !q.trim()) return [];
+    const out = [];
+    for (const r of restaurants) {
+      for (const m of r.menu) {
+        const qOk = !q.trim() || (m.name + ' ' + m.category + ' ' + r.name).toLowerCase().includes(q.toLowerCase());
+        const cOk = activeCategory === 'All' ? true : itemMatchesCategory(m, activeCategory, activeSub);
+        if (qOk && cOk) out.push({ ...m, vendor: r.name, vendorId: r.id });
+      }
+    }
+    return out;
+  }, [q, activeCategory, activeSub]);
+
+  const showTiffinPlans = activeCategory === 'Tiffin' && (activeSub === 'All' || activeSub === 'Monthly Plans');
+  const visibleDishes = matchedDishes.slice(0, 12);
+
   return (
     <div className="fade-in">
-      <div className="mb-5"><h1 className="text-2xl font-extrabold text-[#2b1d20]">Restaurants near you</h1><p className="text-xs text-[#8a7477]">Sushant Golf City, Lucknow · {list.length} places delivering</p></div>
-      <div className="mb-5 flex flex-wrap gap-2">{filters.map((f) => <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${filter === f ? 'bg-chaskaa-600 text-white shadow-card' : 'border border-[#eadddd] bg-white text-[#6d585b] hover:border-chaskaa-200'}`}>{f}</button>)}</div>
-      <div className="relative mb-6"><Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b09b9d]" /><input className="input pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search restaurants or dishes..." /></div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">{list.map((r) => <RestaurantCard key={r.id} r={r} />)}</div>
-      {!list.length && <div className="card mt-6 p-10 text-center text-sm text-[#8a7477]">No restaurants found for “{q}”. Try another search.</div>}
-      <button onClick={() => navigate('/customer/tiffin')} className="relative mt-8 w-full overflow-hidden rounded-2xl bg-gradient-to-r from-wine-800 to-chaskaa-700 p-5 text-left text-white shadow-float">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="mb-1 flex items-center gap-2 text-[11px] font-bold text-[#8a7477]">
+            <button onClick={() => navigate('/customer')} className="hover:text-chaskaa-600">Home</button>
+            <Icon name="ChevronRight" size={12} />
+            <span className="text-chaskaa-700">{activeCategory === 'All' ? 'Food' : activeCategory}</span>
+          </div>
+          <h1 className="text-2xl font-extrabold text-[#2b1d20]">{activeCategory === 'All' ? 'Order food near you' : activeCategory}</h1>
+          <p className="text-xs text-[#8a7477]">Sushant Golf City, Lucknow • {list.length} restaurants{activeSub !== 'All' ? ' • ' + activeSub : ''}</p>
+        </div>
+        {(activeCategory !== 'All' || q.trim() || activeSub !== 'All') && <button onClick={clearAll} className="rounded-full border border-[#ecdedd] bg-white px-3 py-2 text-xs font-bold text-chaskaa-600 hover:bg-chaskaa-50">Clear filters</button>}
+      </div>
+
+      <div className="relative mb-5">
+        <Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b09b9d]" />
+        <input className="input pl-9" value={q} onChange={(e) => onSearch(e.target.value)} placeholder={activeCategory !== 'All' ? ('Search in ' + activeCategory + '...') : 'Search for restaurants or dishes...'} />
+        {q && <button onClick={() => onSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#b09b9d] hover:text-[#6d585b]"><Icon name="X" size={15} /></button>}
+      </div>
+
+      <div className="mb-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-base font-extrabold text-[#2b1d20]">What\'s on your mind?</h2>
+          <span className="text-[11px] text-[#8a7477]">Tap a category</span>
+        </div>
+        <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2">
+          {[{ name: 'All', icon: 'LayoutGrid', image: null }, ...categories.map((c) => ({ ...c, image: categoryImages[c.name] }))].map((c) => {
+            const active = activeCategory === c.name;
+            return (
+              <button key={c.name} onClick={() => selectCategory(c.name)} className="group flex w-[74px] shrink-0 flex-col items-center gap-2 sm:w-[86px]">
+                <div className={'relative rounded-full p-[3px] transition ' + (active ? 'bg-gradient-to-br from-chaskaa-500 to-amber-400 shadow-card' : 'bg-transparent')}>
+                  <div className={'rounded-full bg-white p-[2px] ' + (active ? '' : 'ring-1 ring-[#efe2df]')}>
+                    {c.image ? (
+                      <img src={c.image} alt={c.name} loading="lazy" className={'h-[62px] w-[62px] rounded-full object-cover transition duration-300 group-hover:scale-105 sm:h-[72px] sm:w-[72px] ' + (active ? '' : 'opacity-95')} />
+                    ) : (
+                      <span className={'grid h-[62px] w-[62px] place-items-center rounded-full sm:h-[72px] sm:w-[72px] ' + (active ? 'bg-chaskaa-50 text-chaskaa-700' : 'bg-[#fff7f5] text-[#8a7477]')}><Icon name="LayoutGrid" size={24} /></span>
+                    )}
+                  </div>
+                  {active && <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-chaskaa-600 text-white ring-2 ring-white"><Icon name="Check" size={10} /></span>}
+                </div>
+                <span className={'text-center text-[11px] font-bold leading-tight ' + (active ? 'text-chaskaa-700' : 'text-[#5b4548]')}>{c.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {activeCategory !== 'All' && (
+        <div className="mb-6 rounded-2xl border border-[#f2e2de] bg-white p-4 shadow-card sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <img src={categoryImages[activeCategory]} alt={activeCategory} className="h-12 w-12 rounded-xl object-cover ring-1 ring-[#f0e2df]" />
+              <div>
+                <p className="text-sm font-extrabold text-[#2b1d20]">{activeCategory} sub-categories</p>
+                <p className="text-[11px] text-[#8a7477]">Sub-category choose karo — dishes aur restaurants turant filter honge.</p>
+              </div>
+            </div>
+            <Badge tone="chaskaa">{Math.max(0, activeSubs.length - 1)} options</Badge>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {activeSubs.map((sub) => {
+              const active = activeSub === sub;
+              return (
+                <button key={sub} onClick={() => selectSub(sub)} className={'rounded-full px-4 py-2 text-xs font-bold transition ' + (active ? 'bg-chaskaa-600 text-white shadow-card' : 'border border-[#eadfdd] bg-[#fffaf9] text-[#6d585b] hover:border-chaskaa-300 hover:bg-chaskaa-50')}>
+                  {sub}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {activeSubs.filter((x) => x !== 'All').slice(0, 6).map((sub) => {
+              const active = activeSub === sub;
+              const sample = matchedDishes.find((d) => itemMatchesCategory(d, activeCategory, sub)) || matchedDishes[0];
+              const img = sample ? dishImage(sample.name, sample.category) : (categoryImages[activeCategory] || '/img/hero-food.jpg');
+              return (
+                <button key={sub} onClick={() => selectSub(sub)} className={'group overflow-hidden rounded-2xl border text-left transition hover:-translate-y-0.5 hover:shadow-card ' + (active ? 'border-chaskaa-400 bg-chaskaa-50/40 ring-1 ring-chaskaa-200' : 'border-[#f1e4e2] bg-[#fffaf9]')}>
+                  <div className="relative h-24 overflow-hidden bg-[#f8efed]">
+                    <img src={img} alt={sub} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                    {active && <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-chaskaa-600 text-white shadow"><Icon name="Check" size={13} /></span>}
+                  </div>
+                  <div className="p-2.5">
+                    <p className="truncate text-[11px] font-extrabold text-[#2b1d20]">{sub}</p>
+                    <p className="mt-0.5 text-[10px] text-[#8a7477]">{active ? 'Selected' : 'Explore'}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeCategory !== 'All' && !showTiffinPlans && (
+        <Section title={(activeSub !== 'All' ? activeSub : activeCategory) + ' items'} action={<span className="text-[11px] text-[#8a7477]">{matchedDishes.length} items found</span>}>
+          {visibleDishes.length ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+              {visibleDishes.map((d) => (
+                <button key={d.vendorId + '-' + d.id} onClick={() => navigate('/customer/restaurants/' + d.vendorId)} className="group overflow-hidden rounded-2xl border border-[#f6e4ea] bg-white text-left shadow-card transition hover:-translate-y-0.5 hover:shadow-float">
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img src={dishImage(d.name, d.category)} alt={d.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                    <span className="absolute left-2 top-2 rounded-lg bg-white/95 px-2 py-1 text-[10px] font-bold text-[#5b4548] shadow-sm">{d.category}</span>
+                  </div>
+                  <div className="p-3">
+                    <p className="truncate text-xs font-extrabold text-[#2b1d20]">{d.name}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-[#8a7477]">by {d.vendor}</p>
+                    <div className="mt-2 flex items-center justify-between gap-2"><span className="text-sm font-extrabold text-chaskaa-600">{inr(d.price)}</span><span className="rounded-lg border border-chaskaa-200 bg-chaskaa-50 px-2 py-1 text-[10px] font-extrabold text-chaskaa-700 group-hover:bg-chaskaa-600 group-hover:text-white">View</span></div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="card p-8 text-center"><p className="text-sm font-bold text-[#2b1d20]">Is sub-category me abhi item nahi mila</p><p className="mt-1 text-xs text-[#8a7477]">Koi aur sub-category select karo ya filters clear karo.</p></div>
+          )}
+        </Section>
+      )}
+
+      {showTiffinPlans && (
+        <Section title="Tiffin plans" action={<button className="text-xs font-bold text-chaskaa-600" onClick={() => navigate('/customer/tiffin')}>Open tiffin page →</button>}>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {tiffinPlansCustomer.slice(0, 4).map((p) => (
+              <button key={p.id} onClick={() => navigate('/customer/plans/' + p.id)} className="card overflow-hidden p-0 text-left transition hover:-translate-y-0.5 hover:shadow-float">
+                <img src={planImages[p.segment] || planImages.Student} alt={p.name} className="h-32 w-full object-cover" />
+                <div className="p-4">
+                  <div className="flex items-center justify-between gap-2"><p className="text-sm font-extrabold text-[#2b1d20]">{p.name}</p><Badge tone={p.segment === 'Student' ? 'blue' : 'amber'}>{p.segment}</Badge></div>
+                  <p className="mt-1 text-[11px] text-[#8a7477]">{p.meals} • {p.duration}</p>
+                  <p className="mt-3 text-lg font-extrabold text-chaskaa-600">{inr(p.price)}<span className="text-[11px] font-semibold text-[#8a7477]"> {p.unit}</span></p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section title={activeCategory === 'All' ? 'Restaurants to explore' : ('Restaurants serving ' + (activeSub !== 'All' ? activeSub : activeCategory))} action={<span className="text-[11px] text-[#8a7477]">{list.length} results</span>}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">{list.map((r) => <RestaurantCard key={r.id} r={r} />)}</div>
+        {!list.length && <div className="card mt-4 p-10 text-center"><p className="text-sm font-bold text-[#2b1d20]">No restaurants found</p><p className="mt-1 text-xs text-[#8a7477]">Try a different sub-category or clear filters.</p><button className="btn-soft mt-4" onClick={clearAll}>Clear filters</button></div>}
+      </Section>
+
+      <button onClick={() => navigate('/customer/tiffin')} className="relative mt-4 w-full overflow-hidden rounded-2xl bg-gradient-to-r from-wine-800 to-chaskaa-700 p-5 text-left text-white shadow-float">
         <img src="/img/hero-tiffin.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
         <span className="absolute inset-0 bg-gradient-to-r from-[#51010e]/95 via-[#730216]/80 to-[#b00528]/45" />
         <div className="relative"><p className="text-lg font-extrabold">Looking for daily tiffin?</p><p className="mt-1 text-xs text-white/75">Explore student and corporate meal plans →</p></div>
@@ -384,7 +640,6 @@ export function Restaurants() {
     </div>
   );
 }
-
 /* ---------------- Restaurant Detail ---------------- */
 export function RestaurantDetail() {
   const { id } = useParams();
@@ -482,7 +737,7 @@ export function Checkout() {
   if (!cart.length) return <div className="card p-12 text-center"><p className="font-extrabold">Nothing to checkout</p><button className="btn-primary mt-4" onClick={() => navigate('/customer/restaurants')}>Browse food</button></div>;
   const pay = () => {
     const id = 'CHS' + Math.floor(10000 + Math.random() * 89999);
-    placeCustomerOrder({ id, type: 'Food Delivery', vendor: cart[0].vendor, items: cart.map((i) => `${i.name} × ${i.qty}`).join(', '), total: b.total, status: 'Placed', placed: 'Just now', eta: '25–30 min', rider: 'Assigning...' });
+    placeCustomerOrder({ id, type: 'Food Delivery', vendor: cart[0].vendor, items: cart.map((i) => `${i.name} x ${i.qty}`).join(', '), total: b.total, status: 'Placed', placed: 'Just now', eta: '25-30 min', rider: 'Assigning...', payment: method });
     navigate(`/customer/success/${id}`);
   };
   return (
@@ -577,7 +832,7 @@ export function CustomerOrders() {
         <div key={o.id} className="card flex gap-4 p-4 sm:p-5">
           <img src={dishImage(o.items)} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-20" />
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-extrabold">{o.vendor}</p><p className="mt-0.5 text-[11px] text-[#8a7477]">Order #{o.id} · {o.placed}</p></div><Badge tone={o.status === 'Delivered' ? 'green' : o.status === 'Cancelled' ? 'red' : 'amber'} dot>{o.status}</Badge></div>
+            <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-extrabold">{o.vendor}</p><p className="mt-0.5 text-[11px] text-[#8a7477]">Order #{o.id} • {o.placed}</p></div><Badge tone={o.status === 'Delivered' ? 'green' : o.status === 'Cancelled' ? 'red' : 'amber'} dot>{o.status}</Badge></div>
             <p className="mt-3 text-xs text-[#6d585b]">{o.items}</p>
             <div className="mt-4 flex items-center justify-between border-t border-[#f6eae7] pt-3"><p className="text-sm font-extrabold">{inr(o.total)}</p><button className="text-xs font-extrabold text-chaskaa-600" onClick={() => navigate(`/customer/track/${o.id}`)}>{o.status === 'Delivered' ? 'View Details →' : 'Track Order →'}</button></div>
           </div>
@@ -597,19 +852,21 @@ export function CustomerSubscriptions() {
         <div key={s.id} className="card flex gap-4 p-4 sm:p-5">
           <img src={s.plan.toLowerCase().includes('corporate') ? planImages.Corporate : planImages.Student} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-20" />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-base font-extrabold">{s.plan}</p><p className="text-[11px] text-[#8a7477]">{s.vendor} · {s.id}</p></div><Badge tone={s.status === 'Active' ? 'green' : 'amber'} dot>{s.status}</Badge></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-base font-extrabold">{s.plan}</p><p className="text-[11px] text-[#8a7477]">{s.vendor} • {s.id}</p></div><Badge tone={s.status === 'Active' ? 'green' : 'amber'} dot>{s.status}</Badge></div>
             <div className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">{[['Duration', s.duration], ['Meals', s.meals], ['Start', s.start], ['Valid till', s.end]].map(([k, v]) => <div key={k} className="rounded-xl bg-[#fdf2f4] p-3"><p className="text-[10px] font-semibold text-[#8a7477]">{k}</p><p className="mt-0.5 font-extrabold">{v}</p></div>)}</div>
             <div className="mt-4 flex flex-wrap items-center gap-2"><button className="btn-soft !py-2 !text-xs" onClick={() => toggleMySubscription(s.id)}>{s.status === 'Paused' ? 'Resume plan' : 'Pause plan'}</button><button className="btn-ghost !py-2 !text-xs" onClick={() => navigate('/customer/tiffin')}>Change plan</button><span className="ml-auto text-sm font-extrabold text-chaskaa-600">{inr(s.price)}</span></div>
           </div>
         </div>
       ))}</div>
+      {!mySubscriptions.length && <div className="card p-10 text-center text-sm text-[#8a7477]">No subscriptions yet. <button className="font-bold text-chaskaa-600" onClick={() => navigate('/customer/tiffin')}>Explore tiffin plans</button></div>}
     </div>
   );
 }
 
 export function Wallet() {
-  const { walletBalance, topUpWallet } = useApp();
-  const txns = [['Refund · CHS42883', '+ ₹320', true], ['Cashback · CHASKAA30', '+ ₹50', true], ['Order · CHS42871', '− ₹1,999', false], ['Referral reward', '+ ₹100', true]];
+  const { walletBalance, topUpWallet, walletTxns } = useApp();
+  const [amount, setAmount] = useState('');
+  const add = () => { const n = Number(amount); if (!n || n < 1) return; topUpWallet(n); setAmount(''); };
   return (
     <div className="fade-in">
       <h1 className="mb-5 text-2xl font-extrabold text-[#2b1d20]">Chaskaa Wallet</h1>
@@ -618,33 +875,192 @@ export function Wallet() {
         <p className="mt-1 text-4xl font-extrabold">{inr(walletBalance)}</p>
         <p className="mt-2 text-[11px] text-white/70">Use your wallet balance on food orders and tiffin plans.</p>
       </div>
-      <div className="mt-5 flex flex-wrap gap-2">{[100, 500, 1000].map((a) => <button key={a} className="btn-soft" onClick={() => topUpWallet(a)}>+ Add ₹{a}</button>)}</div>
-      <Section title="Recent transactions"><div className="card divide-y divide-[#f6eae7]">{txns.map(([t, a, credit]) => <div key={t} className="flex items-center justify-between p-4"><div className="flex items-center gap-3"><span className={`grid h-9 w-9 place-items-center rounded-lg ${credit ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}><Icon name={credit ? 'ArrowDownRight' : 'ArrowUpRight'} size={16} /></span><span className="text-xs font-bold">{t}</span></div><b className={credit ? 'text-emerald-600' : 'text-rose-600'}>{a}</b></div>)}</div></Section>
+      <div className="mt-5 card p-4">
+        <p className="mb-3 text-xs font-extrabold text-[#2b1d20]">Add money</p>
+        <div className="flex flex-wrap gap-2">{[100, 200, 500, 1000].map((a) => <button key={a} className="btn-soft !py-2 !text-xs" onClick={() => topUpWallet(a)}>+ ₹{a}</button>)}</div>
+        <div className="mt-3 flex gap-2"><input className="input" placeholder="Enter custom amount" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} /><button className="btn-primary shrink-0" onClick={add}>Add</button></div>
+      </div>
+      <Section title="Recent transactions"><div className="card divide-y divide-[#f6eae7]">{walletTxns.map((t) => <div key={t.id} className="flex items-center justify-between gap-3 p-4"><div className="flex items-center gap-3"><span className={`grid h-9 w-9 place-items-center rounded-lg ${t.credit ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}><Icon name={t.credit ? 'ArrowDownRight' : 'ArrowUpRight'} size={16} /></span><div><p className="text-xs font-bold">{t.label}</p><p className="text-[10px] text-[#8a7477]">{t.at}</p></div></div><b className={t.credit ? 'text-emerald-600' : 'text-rose-600'}>{t.credit ? '+ ' : '- '}{inr(t.amount)}</b></div>)}{!walletTxns.length && <p className="p-6 text-center text-xs text-[#8a7477]">No transactions yet.</p>}</div></Section>
+    </div>
+  );
+}
+
+export function CustomerAddresses() {
+  const navigate = useNavigate();
+  const { addresses, saveAddress, deleteAddress, setDefaultAddress } = useApp();
+  const empty = { label: 'Home', line: '', city: 'Lucknow', pincode: '', phone: '' };
+  const [form, setForm] = useState(empty);
+  const [editing, setEditing] = useState(null);
+  const save = () => {
+    if (!form.line.trim() || !form.pincode.trim()) return;
+    saveAddress({ ...(editing || {}), ...form });
+    setForm(empty); setEditing(null);
+  };
+  return (
+    <div className="fade-in">
+      <div className="mb-5 flex items-center gap-2 text-xs font-bold text-chaskaa-600"><button onClick={() => navigate('/customer/profile')}><Icon name="ArrowLeft" size={14} /></button> Profile</div>
+      <h1 className="mb-5 text-2xl font-extrabold text-[#2b1d20]">Saved Addresses</h1>
+      <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+        <div className="space-y-3">
+          {addresses.map((a) => (
+            <div key={a.id} className="card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2"><p className="text-sm font-extrabold">{a.label}</p>{a.isDefault && <Badge tone="green">Default</Badge>}</div>
+                  <p className="mt-1 text-xs text-[#6d585b]">{a.line}</p>
+                  <p className="text-[11px] text-[#8a7477]">{a.city} – {a.pincode} • {a.phone}</p>
+                </div>
+                <div className="flex gap-1">
+                  <button className="rounded-lg p-2 text-[#8a7477] hover:bg-chaskaa-50 hover:text-chaskaa-700" onClick={() => { setEditing(a); setForm({ label: a.label, line: a.line, city: a.city, pincode: a.pincode, phone: a.phone || '' }); }} aria-label="Edit"><Icon name="Pencil" size={14} /></button>
+                  {!a.isDefault && <button className="rounded-lg p-2 text-[#8a7477] hover:bg-rose-50 hover:text-rose-600" onClick={() => deleteAddress(a.id)} aria-label="Delete"><Icon name="Trash2" size={14} /></button>}
+                </div>
+              </div>
+              {!a.isDefault && <button className="mt-3 text-[11px] font-bold text-chaskaa-600" onClick={() => setDefaultAddress(a.id)}>Set as default</button>}
+            </div>
+          ))}
+          {!addresses.length && <div className="card p-8 text-center text-sm text-[#8a7477]">No saved addresses yet.</div>}
+        </div>
+        <div className="card h-fit p-5">
+          <p className="mb-4 text-sm font-extrabold">{editing ? 'Edit address' : 'Add new address'}</p>
+          <div className="space-y-3">
+            <label className="block"><span className="label">Label</span><select className="input" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })}><option>Home</option><option>Work</option><option>Hostel</option><option>Other</option></select></label>
+            <label className="block"><span className="label">Address line</span><textarea className="input min-h-[88px]" value={form.line} onChange={(e) => setForm({ ...form, line: e.target.value })} placeholder="Flat / street / landmark" /></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block"><span className="label">City</span><input className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></label>
+              <label className="block"><span className="label">Pincode</span><input className="input" value={form.pincode} onChange={(e) => setForm({ ...form, pincode: e.target.value.replace(/[^0-9]/g, '').slice(0, 6) })} placeholder="226030" /></label>
+            </div>
+            <label className="block"><span className="label">Phone</span><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98xxxxxxx" /></label>
+            <div className="flex gap-2"><button className="btn-primary flex-1" onClick={save}>{editing ? 'Update address' : 'Save address'}</button>{editing && <button className="btn-ghost" onClick={() => { setEditing(null); setForm(empty); }}>Cancel</button>}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CustomerHelp() {
+  const { placeSupportTicket, tickets, session } = useApp();
+  const [form, setForm] = useState({ subject: '', category: 'Order issue', detail: '' });
+  const myTickets = tickets.filter((t) => (t.user || '').toLowerCase().includes('akash') || (t.email || '') === (session?.email || ''));
+  const submit = (e) => {
+    e.preventDefault();
+    if (!form.subject.trim() || !form.detail.trim()) return;
+    placeSupportTicket({ id: 'TKT-' + Math.floor(1000 + Math.random() * 9000), subject: form.subject, category: form.category, detail: form.detail, user: 'Akash Rai', email: session?.email || 'akash.rai@example.com', status: 'Open', priority: 'Medium', created: 'Just now' });
+    setForm({ subject: '', category: 'Order issue', detail: '' });
+  };
+  const faqs = [
+    ['Where is my order?', 'Open My Orders, pick the order and tap Track Order to see live status.'],
+    ['How do I pause my tiffin plan?', 'Go to My Subscriptions and use Pause plan. You can resume anytime before cutoff.'],
+    ['How do refunds work?', 'Refunds for cancelled/failed orders are credited to your Chaskaa Wallet within 24-48 hours.'],
+    ['How do I change my address?', 'Go to Profile → Saved Addresses to add, edit, or set a default address.'],
+  ];
+  return (
+    <div className="fade-in">
+      <h1 className="mb-5 text-2xl font-extrabold text-[#2b1d20]">Help & Support</h1>
+      <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+        <div className="space-y-5">
+          <div className="card p-5">
+            <p className="mb-4 text-sm font-extrabold">Frequently asked questions</p>
+            <div className="space-y-3">{faqs.map(([q, a]) => <details key={q} className="rounded-xl border border-[#f2eaea] bg-[#fffaf9] p-3"><summary className="cursor-pointer text-xs font-extrabold text-[#2b1d20]">{q}</summary><p className="mt-2 text-[11px] leading-relaxed text-[#6d585b]">{a}</p></details>)}</div>
+          </div>
+          <div className="card p-5">
+            <p className="mb-3 text-sm font-extrabold">Contact us</p>
+            <div className="space-y-2 text-xs text-[#6d585b]">
+              <p className="flex items-center gap-2"><Icon name="Phone" size={14} className="text-chaskaa-600" /> +91 80000 12345 (8 AM – 10 PM)</p>
+              <p className="flex items-center gap-2"><Icon name="Mail" size={14} className="text-chaskaa-600" /> support@chaskaa.in</p>
+              <p className="flex items-center gap-2"><Icon name="MapPin" size={14} className="text-chaskaa-600" /> Gomti Nagar, Lucknow, Uttar Pradesh</p>
+            </div>
+          </div>
+        </div>
+        <div className="card p-5">
+          <p className="mb-4 text-sm font-extrabold">Raise a support ticket</p>
+          <form onSubmit={submit} className="space-y-3">
+            <label className="block"><span className="label">Category</span><select className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Order issue</option><option>Payment / refund</option><option>Tiffin subscription</option><option>Delivery issue</option><option>Other</option></select></label>
+            <label className="block"><span className="label">Subject</span><input className="input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Briefly describe the issue" /></label>
+            <label className="block"><span className="label">Details</span><textarea className="input min-h-[110px]" value={form.detail} onChange={(e) => setForm({ ...form, detail: e.target.value })} placeholder="Order ID, what happened, what you expected..." /></label>
+            <button type="submit" className="btn-primary w-full">Submit ticket</button>
+          </form>
+          {myTickets.length > 0 && <div className="mt-5 border-t border-[#f2eaea] pt-4"><p className="mb-2 text-xs font-extrabold">Your recent tickets</p><div className="space-y-2">{myTickets.slice(0,4).map((t) => <div key={t.id} className="flex items-center justify-between rounded-lg bg-[#fdf8f8] px-3 py-2 text-[11px]"><span className="font-semibold text-[#4a3438]">{t.id} • {t.subject}</span><Badge tone={t.status === 'Resolved' ? 'green' : t.status === 'In progress' ? 'blue' : 'amber'}>{t.status}</Badge></div>)}</div></div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CustomerNotifications() {
+  const { alerts, dismissAlert } = useApp();
+  const [read, setRead] = useState([]);
+  const items = [
+    { id: 'n1', title: 'Order delivered', detail: 'Your order CHS42871 was delivered. Enjoy your meal!', time: '2 hours ago', icon: 'CheckCircle2' },
+    { id: 'n2', title: 'Tiffin reminder', detail: 'Your lunch tiffin will arrive between 12:30 – 1:00 PM today.', time: 'Today, 10:00 AM', icon: 'Soup' },
+    { id: 'n3', title: 'Offer unlocked', detail: 'Use CHASKAA30 for 30% off on your next food order.', time: 'Yesterday', icon: 'Gift' },
+    ...alerts.map((a) => ({ id: a.id, title: a.title, detail: a.detail, time: a.time, icon: a.type === 'payment' ? 'Wallet' : 'Bell', live: true })),
+  ];
+  const markAll = () => setRead(items.map((i) => i.id));
+  return (
+    <div className="fade-in">
+      <div className="mb-5 flex items-center justify-between gap-3"><h1 className="text-2xl font-extrabold text-[#2b1d20]">Notifications</h1><button className="text-xs font-bold text-chaskaa-600" onClick={markAll}>Mark all read</button></div>
+      <div className="space-y-2">{items.map((n) => (
+        <div key={n.id} className={`card flex gap-3 p-4 ${read.includes(n.id) ? 'opacity-70' : ''}`}>
+          <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-chaskaa-50 text-chaskaa-600"><Icon name={n.icon} size={16} /></span>
+          <div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#2b1d20]">{n.title}</p><p className="mt-0.5 text-[11px] text-[#6d585b]">{n.detail}</p><p className="mt-1 text-[10px] text-[#a89598]">{n.time}</p></div>
+          <div className="flex shrink-0 items-start gap-2">
+            {!read.includes(n.id) && <button className="text-[10px] font-bold text-chaskaa-600" onClick={() => setRead((r) => [...r, n.id])}>Read</button>}
+            {n.live && <button className="text-[#b09b9d] hover:text-rose-600" onClick={() => dismissAlert(n.id)} aria-label="Dismiss"><Icon name="X" size={14} /></button>}
+          </div>
+        </div>
+      ))}</div>
     </div>
   );
 }
 
 export function CustomerProfile() {
   const navigate = useNavigate();
-  const { address } = useApp();
+  const { address, profile, updateProfile, signOut } = useApp();
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(profile);
+  const save = () => { updateProfile(form); setEditing(false); };
   const links = [
-    ['Saved Addresses', 'MapPin', '/customer/profile'], ['Payment Methods', 'CreditCard', '/customer/checkout'],
-    ['My Wallet', 'Wallet', '/customer/wallet'], ['My Subscriptions', 'CalendarCheck', '/customer/subscriptions'],
-    ['Refer & Earn', 'Gift', '/customer/profile'], ['Help & Support', 'HelpCircle', '/customer/profile'],
-    ['Settings', 'Settings', '/customer/profile'],
+    ['Saved Addresses', 'MapPin', '/customer/addresses', 'Manage delivery locations'],
+    ['My Wallet', 'Wallet', '/customer/wallet', `Balance & transactions`],
+    ['My Subscriptions', 'CalendarCheck', '/customer/subscriptions', 'Active tiffin plans'],
+    ['Notifications', 'Bell', '/customer/notifications', 'Offers & order updates'],
+    ['Help & Support', 'HelpCircle', '/customer/help', 'FAQs & raise a ticket'],
   ];
   return (
     <div className="fade-in">
       <div className="flex items-center gap-4 rounded-2xl border border-[#f6e4ea] bg-white p-5 shadow-card">
-        <span className="grid h-16 w-16 place-items-center rounded-full bg-chaskaa-100 text-xl font-extrabold text-chaskaa-700">AR</span>
-        <div><p className="text-lg font-extrabold text-[#2b1d20]">Akash Rai</p><p className="text-xs text-[#8a7477]">+91 98765 43210 · akash.rai@example.com</p><Badge tone="green" className="mt-2">Student verified</Badge></div>
-        <button className="ml-auto text-chaskaa-600"><Icon name="Pencil" size={16} /></button>
+        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-chaskaa-100 text-xl font-extrabold text-chaskaa-700">{(profile.name || 'U').split(' ').map((p) => p[0]).slice(0,2).join('')}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-lg font-extrabold text-[#2b1d20]">{profile.name}</p>
+          <p className="text-xs text-[#8a7477]">{profile.phone} • {profile.email}</p>
+          <Badge tone="green" className="mt-2">{profile.type} account</Badge>
+        </div>
+        <button className="ml-auto rounded-lg p-2 text-chaskaa-600 hover:bg-chaskaa-50" onClick={() => { setForm(profile); setEditing(true); }} aria-label="Edit profile"><Icon name="Pencil" size={16} /></button>
       </div>
-      <div className="mt-5 card p-5"><p className="text-xs font-bold text-[#8a7477]">Delivery address</p><p className="mt-1 text-sm font-bold">{address.line}</p><p className="text-xs text-[#8a7477]">{address.city} – {address.pincode}</p></div>
-      <div className="mt-5 grid gap-2 sm:grid-cols-2">{links.map(([label, icon, path]) => <button key={label} onClick={() => navigate(path)} className="flex items-center gap-3 rounded-xl border border-[#f6e4ea] bg-white p-4 text-left transition hover:border-chaskaa-200 hover:shadow-card"><span className="grid h-9 w-9 place-items-center rounded-lg bg-chaskaa-50 text-chaskaa-600"><Icon name={icon} size={17} /></span><span className="flex-1 text-xs font-extrabold text-[#4a3438]">{label}</span><Icon name="ChevronRight" size={15} className="text-[#b09b9d]" /></button>)}</div>
-      <button onClick={() => navigate('/login')} className="mt-6 w-full rounded-xl border border-dashed border-chaskaa-300 bg-chaskaa-50/50 py-3 text-xs font-extrabold text-chaskaa-700">Switch account / Sign in ↗</button>
-      <div className="mt-3 flex w-full items-center justify-center rounded-xl border border-[#f0e2df] bg-white py-3 text-xs font-extrabold text-rose-600 hover:bg-rose-50">
-        <LogoutButton variant="link" className="!text-rose-600" />
+
+      {editing && (
+        <div className="card mt-5 p-5">
+          <p className="mb-4 text-sm font-extrabold">Edit profile</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block"><span className="label">Full name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+            <label className="block"><span className="label">Phone</span><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+            <label className="block"><span className="label">Email</span><input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+            <label className="block"><span className="label">Account type</span><select className="input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option>Student</option><option>Professional</option><option>Family</option></select></label>
+          </div>
+          <div className="mt-4 flex gap-2"><button className="btn-primary" onClick={save}>Save changes</button><button className="btn-ghost" onClick={() => setEditing(false)}>Cancel</button></div>
+        </div>
+      )}
+
+      <div className="mt-5 card p-5">
+        <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold text-[#8a7477]">Default delivery address</p><p className="mt-1 text-sm font-bold">{address.line}</p><p className="text-xs text-[#8a7477]">{address.city} – {address.pincode}</p></div><button className="btn-soft !py-2 !text-xs" onClick={() => navigate('/customer/addresses')}>Manage</button></div>
+      </div>
+
+      <div className="mt-5 grid gap-2 sm:grid-cols-2">{links.map(([label, icon, path, sub]) => <button key={label} onClick={() => navigate(path)} className="flex items-center gap-3 rounded-xl border border-[#f6e4ea] bg-white p-4 text-left transition hover:border-chaskaa-200 hover:shadow-card"><span className="grid h-9 w-9 place-items-center rounded-lg bg-chaskaa-50 text-chaskaa-600"><Icon name={icon} size={17} /></span><span className="min-w-0 flex-1"><span className="block text-xs font-extrabold text-[#4a3438]">{label}</span><span className="block text-[10px] text-[#8a7477]">{sub}</span></span><Icon name="ChevronRight" size={15} className="text-[#b09b9d]" /></button>)}</div>
+
+      <div className="mt-6 flex flex-col gap-2">
+        <button onClick={() => { signOut(); navigate('/login', { replace: true }); }} className="w-full rounded-xl border border-rose-200 bg-white py-3 text-xs font-extrabold text-rose-600 hover:bg-rose-50">Sign out</button>
+        <p className="text-center text-[10px] text-[#a89598]">Chaskaa Customer App • v1.0</p>
       </div>
     </div>
   );

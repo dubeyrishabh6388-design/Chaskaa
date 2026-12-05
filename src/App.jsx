@@ -9,7 +9,7 @@ import Login from './pages/Login';
 import {
   Cart, Checkout, CustomerHome, CustomerOrders, CustomerProfile,
   CustomerSubscriptions, OrderSuccess, PlanDetail, Restaurants, RestaurantDetail,
-  TiffinService, TrackOrder, Wallet,
+  TiffinService, TrackOrder, Wallet, CustomerAddresses, CustomerHelp, CustomerNotifications,
 } from './pages/CustomerApp';
 import {
   VendorDashboard, VendorEarnings, VendorLayout, VendorMenu, VendorOffers,
@@ -17,22 +17,34 @@ import {
 } from './pages/VendorApp';
 import { useApp } from './store/AppContext';
 
-function RequireSession({ children }) {
+function homeForRole(role) {
+  if (role === 'merchant') return '/vendor';
+  if (role === 'admin') return '/dashboard';
+  return '/customer';
+}
+
+function RequireSession({ children, allow }) {
   const { session } = useApp();
   const location = useLocation();
   if (!session) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (allow && !allow.includes(session.role)) return <Navigate to={homeForRole(session.role)} replace />;
+  return children;
+}
+
+function PublicOnly({ children }) {
+  const { session } = useApp();
+  if (session) return <Navigate to={homeForRole(session.role)} replace />;
   return children;
 }
 
 export default function App() {
   return (
     <Routes>
-      {/* No landing/portal page — the app opens straight into the unified login. */}
-      <Route path="/" element={<Login />} />
-      <Route path="/login" element={<Login />} />
+      <Route path="/" element={<PublicOnly><Login /></PublicOnly>} />
+      <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
 
-      {/* Admin console */}
-      <Route element={<RequireSession><Layout /></RequireSession>}>
+      {/* Admin console (hidden from UI for now, but kept functional) */}
+      <Route element={<RequireSession allow={['admin']}><Layout /></RequireSession>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/vendors" element={<Vendors />} />
         <Route path="/orders" element={<Orders />} />
@@ -49,7 +61,7 @@ export default function App() {
 
       {/* Customer web app */}
       <Route path="/customer/login" element={<Navigate to="/login?role=customer" replace />} />
-      <Route path="/customer" element={<RequireSession><CustomerLayout /></RequireSession>}>
+      <Route path="/customer" element={<RequireSession allow={['customer']}><CustomerLayout /></RequireSession>}>
         <Route index element={<CustomerHome />} />
         <Route path="tiffin" element={<TiffinService />} />
         <Route path="plans/:id" element={<PlanDetail />} />
@@ -62,11 +74,14 @@ export default function App() {
         <Route path="orders" element={<CustomerOrders />} />
         <Route path="subscriptions" element={<CustomerSubscriptions />} />
         <Route path="wallet" element={<Wallet />} />
+        <Route path="addresses" element={<CustomerAddresses />} />
+        <Route path="help" element={<CustomerHelp />} />
+        <Route path="notifications" element={<CustomerNotifications />} />
         <Route path="profile" element={<CustomerProfile />} />
       </Route>
 
       {/* Merchant / vendor panel */}
-      <Route path="/vendor" element={<RequireSession><VendorLayout /></RequireSession>}>
+      <Route path="/vendor" element={<RequireSession allow={['merchant']}><VendorLayout /></RequireSession>}>
         <Route index element={<VendorDashboard />} />
         <Route path="orders" element={<VendorOrders />} />
         <Route path="tiffin" element={<VendorTiffin />} />
@@ -78,7 +93,7 @@ export default function App() {
         <Route path="settings" element={<VendorSettings />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

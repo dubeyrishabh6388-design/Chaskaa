@@ -33,6 +33,7 @@ export function Badge({ children, tone = 'neutral', dot = false, className = '' 
     amber: 'bg-amber-50 text-amber-700 ring-amber-200',
     blue: 'bg-sky-50 text-sky-700 ring-sky-200',
     purple: 'bg-violet-50 text-violet-700 ring-violet-200',
+    chaskaa: 'bg-chaskaa-50 text-chaskaa-700 ring-chaskaa-200',
     neutral: 'bg-[#f6f1f1] text-[#6d585b] ring-[#e8dcdc]',
   };
   return (

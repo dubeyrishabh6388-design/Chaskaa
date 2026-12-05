@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { accountByRole, demoAccounts } from '../data/accounts';
+import { accountByRole, visibleAccounts } from '../data/accounts';
 import { useApp } from '../store/AppContext';
 import { Icon } from '../components/ui';
 
@@ -11,7 +11,9 @@ export default function Login() {
 
   const requestedRole = params.get('role');
   const requestedNext = params.get('next');
-  const initialAccount = accountByRole(requestedRole);
+  // only allow visible roles from the URL (admin stays hidden for now)
+  const allowedRole = visibleAccounts.some((a) => a.role === requestedRole) ? requestedRole : visibleAccounts[0].role;
+  const initialAccount = accountByRole(allowedRole);
 
   const [role, setRole] = useState(initialAccount.role);
   const [step, setStep] = useState('credentials');
@@ -59,10 +61,10 @@ export default function Login() {
         </div>
         <div className="relative max-w-md">
           <p className="text-xs font-bold uppercase tracking-[.2em] text-white/50">One login · Every workspace</p>
-          <h1 className="mt-3 text-4xl font-extrabold leading-tight">Command center for<br />everything Chaskaa.</h1>
-          <p className="mt-4 text-sm leading-relaxed text-white/70">Admin console, customer app aur merchant panel — ek hi secure login se sab access karo.</p>
+          <h1 className="mt-3 text-4xl font-extrabold leading-tight">Order, cook & deliver<br />with Chaskaa.</h1>
+          <p className="mt-4 text-sm leading-relaxed text-white/70">Customer app aur merchant panel — ek hi secure login se dono access karo.</p>
           <div className="mt-8 flex flex-wrap gap-2">
-            {[['3', 'workspaces'], ['3,428', 'orders tracked'], ['24,890', 'users']].map(([v, l]) => (
+            {[['2', 'workspaces'], ['3,428', 'orders tracked'], ['24,890', 'users']].map(([v, l]) => (
               <div key={l} className="rounded-xl bg-white/10 px-4 py-3 ring-1 ring-white/15"><p className="text-lg font-extrabold">{v}</p><p className="text-[10px] text-white/60">{l}</p></div>
             ))}
           </div>
@@ -80,7 +82,7 @@ export default function Login() {
 
           <h2 className="text-2xl font-extrabold text-[#2b1d20]">{step === 'credentials' ? 'Welcome back 👋' : 'Two-factor verification'}</h2>
           <p className="mt-1 text-sm text-[#8a7477]">
-            {step === 'credentials' ? 'Ek login — Admin, Customer aur Merchant sab ke liye.' : 'Demo code 123456 daalo ya koi bhi 6-digit code chalega.'}
+            {step === 'credentials' ? 'Ek login — Customer aur Merchant dono ke liye.' : 'Demo code 123456 daalo ya koi bhi 6-digit code chalega.'}
           </p>
 
           {session && step === 'credentials' && (
@@ -99,19 +101,19 @@ export default function Login() {
                   <p className="text-xs font-extrabold uppercase tracking-wide text-[#6d585b]">One-click demo login</p>
                 </div>
                 <button
-                  onClick={() => enterDemo(demoAccounts[0], true)}
+                  onClick={() => enterDemo(visibleAccounts[0], true)}
                   className="group flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-wine-800 via-wine-700 to-chaskaa-700 p-4 text-left text-white shadow-float transition hover:-translate-y-0.5"
                 >
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20"><Icon name="Zap" size={20} /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-extrabold">Demo ID se enter karo — sab workspaces unlock</span>
-                    <span className="mt-0.5 block text-[11px] text-white/70">admin@chaskaa.in · password: chaskaa123 · MFA: 123456</span>
+                    <span className="block text-sm font-extrabold">Demo ID se enter karo — dono workspaces unlock</span>
+                    <span className="mt-0.5 block text-[11px] text-white/70">akash.rai@example.com • password: chaskaa123 • MFA: 123456</span>
                   </span>
                   <Icon name="ArrowRight" size={18} className="shrink-0 transition group-hover:translate-x-1" />
                 </button>
 
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {demoAccounts.map((a) => (
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {visibleAccounts.map((a) => (
                     <button key={a.role} onClick={() => enterDemo(a)}
                       className={`rounded-xl border-2 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:shadow-card ${role === a.role ? 'border-chaskaa-300' : 'border-[#f0e2df]'}`}>
                       <span className={`grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br ${a.tone} text-white`}><Icon name={a.icon} size={16} /></span>
@@ -130,8 +132,8 @@ export default function Login() {
               <form onSubmit={submit} className="space-y-4">
                 <div>
                   <span className="label">Account type</span>
-                  <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#f6efef] p-1">
-                    {demoAccounts.map((a) => (
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f6efef] p-1">
+                    {visibleAccounts.map((a) => (
                       <button type="button" key={a.role} onClick={() => setRole(a.role)}
                         className={`rounded-lg py-2 text-[11px] font-bold transition ${role === a.role ? 'bg-white text-chaskaa-700 shadow-sm' : 'text-[#8a7477] hover:text-[#4a3438]'}`}>
                         {a.title}
@@ -163,7 +165,7 @@ export default function Login() {
             </div>
           )}
 
-          <p className="mt-8 text-center text-[11px] leading-relaxed text-[#a89598]">Protected by MFA, RBAC and an immutable audit log.<br />Demo access unlocks all three workspaces.</p>
+          <p className="mt-8 text-center text-[11px] leading-relaxed text-[#a89598]">Protected by MFA, RBAC and an immutable audit log.<br />Demo access unlocks both workspaces.</p>
         </div>
       </div>
     </div>

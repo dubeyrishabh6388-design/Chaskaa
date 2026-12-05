@@ -1,17 +1,5 @@
 export const demoAccounts = [
   {
-    role: 'admin',
-    name: 'Akash Rai',
-    title: 'Super Admin',
-    email: 'akash@chaskaa.in',
-    password: 'chaskaa123',
-    home: '/dashboard',
-    label: 'Admin Console',
-    description: 'Dashboard, vendors, orders, tiffin, payments, reports & settings',
-    icon: 'LayoutDashboard',
-    tone: 'from-wine-800 to-chaskaa-700',
-  },
-  {
     role: 'customer',
     name: 'Akash Rai',
     title: 'Customer',
@@ -35,6 +23,21 @@ export const demoAccounts = [
     icon: 'Store',
     tone: 'from-amber-600 to-chaskaa-700',
   },
+  {
+    role: 'admin',
+    name: 'Akash Rai',
+    title: 'Super Admin',
+    email: 'akash@chaskaa.in',
+    password: 'chaskaa123',
+    home: '/dashboard',
+    label: 'Admin Console',
+    description: 'Dashboard, vendors, orders, tiffin, payments, reports & settings',
+    icon: 'LayoutDashboard',
+    tone: 'from-wine-800 to-chaskaa-700',
+    hidden: true,
+  },
 ];
 
-export const accountByRole = (role) => demoAccounts.find((a) => a.role === role) || demoAccounts[0];
+export const visibleAccounts = demoAccounts.filter((a) => !a.hidden);
+
+export const accountByRole = (role) => demoAccounts.find((a) => a.role === role) || visibleAccounts[0];

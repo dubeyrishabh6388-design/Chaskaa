@@ -69,7 +69,6 @@ export default function CustomerLayout() {
           </button>
           <span className="hidden sm:block"><LogoutButton variant="text" /></span>
           <span className="sm:hidden"><LogoutButton variant="icon" /></span>
-          <button onClick={() => navigate('/dashboard')} className="hidden rounded-xl border border-[#f0dfdc] px-3 py-2 text-[11px] font-bold text-[#8a7477] hover:border-chaskaa-300 hover:text-chaskaa-600 xl:block">Admin console ↗</button>
         </div>
 
         <div className="w-full px-4 pb-3 sm:px-6 lg:px-8 2xl:px-10">

@@ -21,6 +21,21 @@ export const categories = [
   { name: 'Tiffin', icon: 'LunchBox' },
 ];
 
+export const categoryCatalog = {
+  'Thali': { icon: 'Utensils', subcategories: ['All', 'Veg Thali', 'Rajdhani Thali', 'Dal Rice Thali', 'Tiffin Thali'] },
+  'North Indian': { icon: 'Soup', subcategories: ['All', 'Paneer', 'Dal & Curry', 'Rice', 'Breads', 'Chole & Rajma'] },
+  'Chinese': { icon: 'Noodles', subcategories: ['All', 'Noodles', 'Fried Rice', 'Manchurian', 'Chilli Snacks'] },
+  'Biryani': { icon: 'Utensils', subcategories: ['All', 'Veg Biryani', 'Hyderabadi Biryani', 'Pulao'] },
+  'Fast Food': { icon: 'Sandwich', subcategories: ['All', 'Burger', 'Fries', 'Snacks', 'Street Style'] },
+  'Pizza': { icon: 'Pizza', subcategories: ['All', 'Veg Pizza', 'Cheese Pizza', 'Paneer Pizza'] },
+  'South Indian': { icon: 'Croissant', subcategories: ['All', 'Dosa', 'Idli', 'Uttapam', 'Breakfast Combo'] },
+  'Rolls': { icon: 'Sandwich', subcategories: ['All', 'Paneer Roll', 'Veg Roll', 'Kathi Roll'] },
+  'Beverages': { icon: 'Coffee', subcategories: ['All', 'Cold Drinks', 'Lemonade', 'Tea & Coffee', 'Shakes'] },
+  'Desserts': { icon: 'CakeSlice', subcategories: ['All', 'Gulab Jamun', 'Cake', 'Sweets', 'Ice Cream'] },
+  'Ice Cream': { icon: 'IceCreamBowl', subcategories: ['All', 'Scoop', 'Sundae', 'Kulfi'] },
+  'Tiffin': { icon: 'LunchBox', subcategories: ['All', 'Daily Meal', 'Lunch', 'Dinner', 'Monthly Plans'] },
+};
+
 export const restaurants = [
   {
     id: 'bhojan-homes', name: 'Bhojan Homes', tags: 'Home Style • Tiffin • Indian', rating: 4.6, ratings: '2.4K', eta: '25–30 min', distance: '2.4 km', offer: '20% OFF | Free Delivery', price: '₹150 for two',
@@ -53,12 +68,15 @@ export const restaurants = [
     ],
   },
   {
-    id: 'foodies-hub', name: 'Foodies Hub', tags: 'Fast Food • Snacks • Beverages', rating: 4.2, ratings: '3.1K', eta: '30–40 min', distance: '4.0 km', offer: 'Buy 1 Get 1', price: '₹250 for two',
+    id: 'foodies-hub', name: 'Foodies Hub', tags: 'Fast Food • Chinese • Snacks • Beverages', rating: 4.2, ratings: '3.1K', eta: '30–40 min', distance: '4.0 km', offer: 'Buy 1 Get 1', price: '₹250 for two',
     logo: 'FH', color: 'bg-violet-600',
     menu: [
       { id: 'f1', name: 'Veg Burger', desc: 'Crispy patty with cheese', price: 119, veg: true, category: 'Fast Food' },
       { id: 'f2', name: 'French Fries', desc: 'Salted and crispy', price: 89, veg: true, category: 'Fast Food' },
       { id: 'f3', name: 'Masala Lemonade', desc: 'Refreshing with a spicy kick', price: 59, veg: true, category: 'Beverages' },
+      { id: 'f4', name: 'Veg Hakka Noodles', desc: 'Wok-tossed noodles with veggies and soy', price: 149, veg: true, category: 'Chinese' },
+      { id: 'f5', name: 'Veg Fried Rice', desc: 'Fragrant rice stir-fried with fresh vegetables', price: 139, veg: true, category: 'Chinese' },
+      { id: 'f6', name: 'Veg Manchurian', desc: 'Crispy veg balls in spicy Indo-Chinese gravy', price: 159, veg: true, category: 'Chinese' },
     ],
   },
   {
@@ -78,6 +96,8 @@ export const restaurants = [
       { id: 'd1', name: 'Masala Dosa', desc: 'Crisp golden dosa with spiced potato filling', price: 129, veg: true, category: 'South Indian' },
       { id: 'd2', name: 'Idli Sambar', desc: 'Steamed idli with sambar & coconut chutney', price: 89, veg: true, category: 'Breakfast' },
       { id: 'd3', name: 'Paneer Kathi Roll', desc: 'Wrapped with onions, capsicum & mint chutney', price: 149, veg: true, category: 'Rolls' },
+      { id: 'd4', name: 'Onion Uttapam', desc: 'Soft uttapam topped with onion and coriander', price: 119, veg: true, category: 'South Indian' },
+      { id: 'd5', name: 'South Indian Combo', desc: 'Mini dosa, idli, vada, sambar & chutney', price: 169, veg: true, category: 'South Indian' },
     ],
   },
   {
@@ -88,6 +108,8 @@ export const restaurants = [
       { id: 'p2', name: 'Veg Burger', desc: 'Crispy patty with cheese and crunchy lettuce', price: 119, veg: true, category: 'Fast Food' },
       { id: 'p3', name: 'French Fries', desc: 'Golden, salted and served hot', price: 89, veg: true, category: 'Fast Food' },
       { id: 'p4', name: 'Ice Cream', desc: 'Creamy scoop with chocolate garnish', price: 79, veg: true, category: 'Desserts' },
+      { id: 'p5', name: 'Cheese Burst Pizza', desc: 'Extra cheesy crust with classic veg toppings', price: 299, veg: true, category: 'Pizza' },
+      { id: 'p6', name: 'Paneer Tikka Pizza', desc: 'Smoky paneer tikka, onion and capsicum', price: 279, veg: true, category: 'Pizza' },
     ],
   },
   {
@@ -116,6 +138,8 @@ export const restaurants = [
       { id: 'c2', name: 'Samosa', desc: 'Flaky pastry with spiced potato filling', price: 39, veg: true, category: 'Snacks' },
       { id: 'c3', name: 'Masala Lemonade', desc: 'Fresh nimbu pani with a spicy kick', price: 59, veg: true, category: 'Beverages' },
       { id: 'c4', name: 'Chocolate Cake', desc: 'Rich, moist chocolate cake slice', price: 99, veg: true, category: 'Desserts' },
+      { id: 'c5', name: 'Veg Spring Roll', desc: 'Crispy rolls stuffed with seasoned veggies', price: 99, veg: true, category: 'Rolls' },
+      { id: 'c6', name: 'Cold Coffee', desc: 'Chilled coffee blended with milk and ice cream', price: 99, veg: true, category: 'Beverages' },
     ],
   },
 ];
